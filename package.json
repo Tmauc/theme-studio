@@ -1,0 +1,9 @@
+{
+  "name": "theme-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@types/node": "^26.6.11"
+  }
+}

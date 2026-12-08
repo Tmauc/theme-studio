@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Theme Studio</title>
+    <!-- One frame for both surfaces: the sidebar panel (compact) and the isolated custom editor (full). -->
+    <style>
+      :root {
+        --bg: var(--orca-bg, #0f1115);
+        --surface: var(--orca-surface, #161a21);
+        --surface-2: var(--orca-surface-subtle, #1d222b);
+        --border: var(--orca-border, #2a303b);
+        --fg: var(--orca-fg, #e8ebf1);
+        --muted: var(--orca-fg-muted, #949cab);
+        --accent: var(--orca-accent, #5e8bff);
+        --danger: var(--orca-danger, #f87171);
+        --warning: var(--orca-warning, #f59e0b);
+        --success: var(--orca-success, #34d399);
+        --radius: 8px;
+        --label-width: 110px;
+        --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font: 12.5px/1.45 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      body { padding: 12px 12px 32px; }
+      body.full { padding: 20px 24px 48px; max-width: 1280px; margin: 0 auto; }
+      body.compact { --label-width: 92px; }
+      h1 { font-size: 14px; margin: 0; font-weight: 650; }
+      h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 16px 0 8px; font-weight: 600; }
+      h2.flush { margin-top: 0; }
+      .mono { font-family: var(--mono); }
+      .muted { color: var(--muted); }
+      .small-text { font-size: 11px; }
+      .row { display: flex; align-items: center; gap: 6px; }
+      .row.wrap { flex-wrap: wrap; }
+      .row.spaced { margin: 6px 0; }
+      .row > *, .colors > *, .color > * { min-width: 0; }
+      .label-col { width: var(--label-width); flex-shrink: 0; color: var(--muted); }
+      .spacer { flex: 1; }
+      .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; margin-bottom: 10px; }
+      .notice { border-radius: var(--radius); padding: 8px 10px; margin-bottom: 10px; border: 1px solid var(--border); background: var(--surface-2); }
+      .notice.warn { border-color: color-mix(in srgb, var(--warning) 50%, var(--border)); }
+      .notice.err { border-color: color-mix(in srgb, var(--danger) 55%, var(--border)); }
+      .notice code { display: block; margin-top: 6px; word-break: break-all; }
+      .notice .row { margin-top: 6px; }
+      summary { cursor: pointer; margin: 4px 0; }
+      .narrow { max-width: 560px; }
+
+      button, select, input[type="text"] {
+        appearance: none;
+        -webkit-appearance: none;
+        font: inherit;
+        color: var(--fg);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 5px 8px;
+        font-size: 12px;
+      }
+      select { padding-right: 22px; background-image: none; min-width: 0; width: 100%; }
+      .select-wrap { position: relative; flex: 1; min-width: 0; }
+      .select-wrap::after { content: "▾"; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; font-size: 10px; }
+      input[type="text"] { width: 100%; }
+      input.title { flex: 1; min-width: 120px; }
+      button { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+      button:hover:not(:disabled) { background: var(--surface-2); }
+      button:disabled { opacity: .55; cursor: default; }
+      button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+      button.primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--accent); }
+      button.danger { color: var(--danger); }
+      button.small { padding: 3px 7px; font-size: 11px; }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .spinner { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
+      button.primary .spinner { border-color: #fff; border-right-color: transparent; }
+
+      label.field { display: grid; grid-template-columns: var(--label-width) minmax(0, 1fr) 44px; align-items: center; gap: 8px; margin: 6px 0; }
+      label.field > span:first-child { color: var(--muted); }
+      input[type="range"] { appearance: none; -webkit-appearance: none; width: 100%; height: 4px; border-radius: 2px; background: var(--border); outline: none; }
+      input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg); cursor: pointer; }
+      .val { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+
+      .color { display: grid; grid-template-columns: 26px 1fr; gap: 6px; align-items: center; }
+      .swatch { position: relative; width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--border); overflow: hidden; }
+      .swatch input[type="color"] { appearance: none; -webkit-appearance: none; position: absolute; inset: -6px; width: 40px; height: 40px; border: 0; padding: 0; opacity: 0; cursor: pointer; }
+      .swatch .fill { display: block; width: 100%; height: 100%; }
+      .color input[type="text"] { font-family: var(--mono); font-size: 11.5px; }
+      .color input.invalid, input.title.invalid { border-color: var(--danger); }
+      .colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 14px; }
+      .colors .item > div:first-child { font-size: 11px; color: var(--muted); margin-bottom: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .compact .colors { grid-template-columns: 1fr 1fr; }
+
+      .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+      @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+
+      .term { border-radius: var(--radius); padding: 10px 12px; font-family: var(--mono); font-size: 12px; line-height: 1.6; border: 1px solid var(--border); overflow-x: auto; white-space: pre; }
+      .chips { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; margin-top: 8px; }
+      .chips span { display: block; height: 14px; border-radius: 3px; }
+      .tabs { display: flex; gap: 4px; margin: 12px 0 6px; border-bottom: 1px solid var(--border); }
+      .tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--muted); padding: 6px 10px; }
+      .tabs button.on { color: var(--fg); border-bottom-color: var(--accent); }
+      .status { min-height: 18px; font-size: 11.5px; margin: 6px 0; }
+      .status.err { color: var(--danger); }
+      .badge { font-size: 10.5px; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 1px 7px; }
+      .badge.on { color: var(--success); border-color: color-mix(in srgb, var(--success) 50%, var(--border)); }
+      .hidden { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <div id="app"><div class="muted">…</div></div>
+    <script>
+    ;(() => {
+      // Orca already injects a global `orca`: everything stays inside this IIFE, nothing is redeclared globally.
+      const orca = window.orca
+      const isEditor = Boolean(orca && orca.document)
+      document.body.classList.add(isEditor ? 'full' : 'compact')
+
+      const PATCH_DEBOUNCE_MS = 300
+      const REQUEST_TIMEOUT_MS = 30000
+      const REGISTER_TIMEOUT_MS = 60000
+      /** Mirrors MAX_IMPORT_BYTES in themes.ts: refuse before reading a huge file into memory. */
+      const MAX_IMPORT_BYTES = 256 * 1024
+      const SOURCE_KEY_SEPARATOR = '::'
+      const BACKGROUND_SIZES = ['cover', 'contain', 'tile']
+      const BACKGROUND_POSITIONS = ['center', 'top', 'bottom', 'left', 'right']
+      const DEFAULT_BACKGROUND = { media: null, opacity: 1, size: 'cover', position: 'center' }
+      const ANSI_NAMES = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white']
+      const ANSI_BRIGHT_NAMES = ANSI_NAMES.map((name) => 'bright' + name[0].toUpperCase() + name.slice(1))
+      const HEX_COLOR = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
+      /** Orca terminal themes only accept #rgb and #rrggbb. */
+      const OPAQUE_HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i
+
+      // ---------- i18n: every visible string lives here, worker notices included ----------
+      const STRINGS = {
+        en: {
+          title: 'Theme Studio', fullEditor: 'Full editor', refresh: 'Refresh',
+          derived: 'Derived theme', none: '— none —', newFrom: 'Derive a new theme',
+          appSource: 'App theme', termSource: 'Terminal theme', derive: 'Derive',
+          save: 'Save', revert: 'Revert', saved: 'Saved', unsaved: 'Unsaved changes',
+          quick: 'Quick adjust', hue: 'Hue', saturation: 'Saturation', lightness: 'Lightness',
+          opacity: 'Wallpaper opacity', keyColors: 'Key colors', background: 'Background',
+          sidebar: 'Sidebar', primary: 'Primary', termBg: 'Terminal bg',
+          packMissing: 'The pack is not loaded in Orca yet. Load it once (content only, no code, no approval needed):',
+          register: 'Load pack in Orca', packErr: 'The pack has an error:',
+          selectHint: 'Select it once in Settings › Appearance (it then updates live):',
+          isActive: 'Active in Orca',
+          wallpaperHidden: 'Orca hides wallpapers right now: set Background Opacity below 1 (Settings › Terminal) and turn off Reduce Visual Effects (Settings › Appearance).',
+          ui: 'UI tokens', terminal: 'Terminal', media: 'Wallpaper', presets: 'Presets',
+          mediaNone: 'No wallpaper', size: 'Size', position: 'Position', file: 'Media',
+          size_cover: 'Cover', size_contain: 'Contain', size_tile: 'Tile',
+          position_center: 'Center', position_top: 'Top', position_bottom: 'Bottom', position_left: 'Left', position_right: 'Right',
+          resetSource: 'Reset from source', duplicate: 'Duplicate', exportJson: 'Export JSON', importJson: 'Import JSON',
+          remove: 'Remove', titleLabel: 'Name', empty: 'No derived theme yet. Pick a source theme above and click Derive.',
+          working: 'Working…', preview: 'ANSI preview', lastWrite: 'last pack write', clearHint: 'empty = Orca default',
+          confirmRemove: 'Click again to confirm', copied: 'Copied to the clipboard', copy: 'Copy',
+          videoNote: 'video', imageNote: 'image only',
+          // Worker notices (keys of `Notice` in protocol.ts).
+          draftCreated: 'Created "{title}".', draftSaved: 'Saved "{title}".', draftReverted: 'Reverted to the last save.',
+          draftReset: 'Reset from the source theme (not saved yet).', draftRemoved: 'Removed "{title}" (its pack files went to the Trash).',
+          packLoaded: 'Pack loaded ({approval}).', selectStudioThemes: 'Select the "Studio ·" themes once in Settings › Appearance.',
+          mediaMissing: '{title}: media {path} is missing; background dropped.',
+          pickSource: 'Pick an app theme, a terminal theme, or both.', sourceNotFound: 'Source theme not found; refresh the list.',
+          sourceUninstalled: 'The source theme is no longer installed.', sourceLacksBaseTokens: 'The theme lacks --background / --foreground.',
+          tooManyDrafts: 'At most {max} derived themes.', unknownDraft: 'Unknown derived theme: {id}', nothingSaved: 'Nothing saved yet for this theme.',
+          emptyPack: 'Derive a theme first: an empty pack cannot load.', cliMissing: 'Orca CLI not found. Run: {command}',
+          packLoadFailed: 'Orca could not load the pack: {detail}', titleEmpty: 'The name cannot be empty.',
+          noApp: 'This derived theme has no app part.', noTerm: 'This derived theme has no terminal part.',
+          unknownColorKey: 'Unknown color: {name}', invalidColor: 'Invalid color for {name}: {value}', invalidNumber: 'Invalid number for {name}.',
+          invalidOpacity: 'Opacity must be between 0 and 1.', invalidSize: 'Invalid size: {value}', invalidPosition: 'Invalid position: {value}',
+          unknownMedia: 'Unknown media: {path}', importTooBig: 'File too large (max 256 KB).', notAnExport: 'Not a Theme Studio export.',
+          noWorkspace: 'Open a local workspace first, then open the full editor again.', error: 'Error: {detail}'
+        },
+        fr: {
+          title: 'Theme Studio', fullEditor: 'Éditeur complet', refresh: 'Actualiser',
+          derived: 'Thème dérivé', none: '— aucun —', newFrom: 'Dériver un nouveau thème',
+          appSource: "Thème de l'app", termSource: 'Thème du terminal', derive: 'Dériver',
+          save: 'Enregistrer', revert: 'Annuler', saved: 'Enregistré', unsaved: 'Modifications non enregistrées',
+          quick: 'Réglage rapide', hue: 'Teinte', saturation: 'Saturation', lightness: 'Luminosité',
+          opacity: 'Opacité du fond', keyColors: 'Couleurs clés', background: 'Fond',
+          sidebar: 'Barre latérale', primary: 'Primaire', termBg: 'Fond terminal',
+          packMissing: "Le pack n'est pas encore chargé dans Orca. Charge-le une fois (contenu seul, aucun code, sans approbation) :",
+          register: 'Charger le pack dans Orca', packErr: 'Le pack a une erreur :',
+          selectHint: 'Sélectionne-le une fois dans Réglages › Apparence (il se met ensuite à jour en direct) :',
+          isActive: 'Actif dans Orca',
+          wallpaperHidden: "Orca masque les fonds d'écran : mets l'opacité du fond sous 1 (Réglages › Terminal) et désactive « Réduire les effets visuels » (Réglages › Apparence).",
+          ui: 'Tokens UI', terminal: 'Terminal', media: "Fond d'écran", presets: 'Préréglages',
+          mediaNone: "Pas de fond d'écran", size: 'Taille', position: 'Position', file: 'Média',
+          size_cover: 'Couvrir', size_contain: 'Contenir', size_tile: 'Mosaïque',
+          position_center: 'Centre', position_top: 'Haut', position_bottom: 'Bas', position_left: 'Gauche', position_right: 'Droite',
+          resetSource: 'Réinitialiser depuis la source', duplicate: 'Dupliquer', exportJson: 'Exporter JSON', importJson: 'Importer JSON',
+          remove: 'Supprimer', titleLabel: 'Nom', empty: 'Aucun thème dérivé. Choisis un thème source ci-dessus puis « Dériver ».',
+          working: 'En cours…', preview: 'Aperçu ANSI', lastWrite: 'dernière écriture du pack', clearHint: 'vide = valeur Orca',
+          confirmRemove: 'Clique encore pour confirmer', copied: 'Copié dans le presse-papiers', copy: 'Copier',
+          videoNote: 'vidéo', imageNote: 'image seule',
+          draftCreated: '« {title} » créé.', draftSaved: '« {title} » enregistré.', draftReverted: 'Retour au dernier enregistrement.',
+          draftReset: 'Réinitialisé depuis le thème source (pas encore enregistré).', draftRemoved: '« {title} » supprimé (ses fichiers du pack sont dans la Corbeille).',
+          packLoaded: 'Pack chargé ({approval}).', selectStudioThemes: 'Sélectionne une fois les thèmes « Studio · » dans Réglages › Apparence.',
+          mediaMissing: '{title} : le média {path} est introuvable ; fond retiré.',
+          pickSource: "Choisis un thème d'app, un thème de terminal, ou les deux.", sourceNotFound: 'Thème source introuvable ; actualise la liste.',
+          sourceUninstalled: "Le thème source n'est plus installé.", sourceLacksBaseTokens: 'Le thème n’a pas de --background / --foreground.',
+          tooManyDrafts: '{max} thèmes dérivés au maximum.', unknownDraft: 'Thème dérivé inconnu : {id}', nothingSaved: 'Rien d’enregistré pour ce thème.',
+          emptyPack: "Dérive d'abord un thème : un pack vide ne peut pas se charger.", cliMissing: 'CLI Orca introuvable. Lance : {command}',
+          packLoadFailed: "Orca n'a pas pu charger le pack : {detail}", titleEmpty: 'Le nom ne peut pas être vide.',
+          noApp: "Ce thème dérivé n'a pas de partie app.", noTerm: "Ce thème dérivé n'a pas de partie terminal.",
+          unknownColorKey: 'Couleur inconnue : {name}', invalidColor: 'Couleur invalide pour {name} : {value}', invalidNumber: 'Nombre invalide pour {name}.',
+          invalidOpacity: "L'opacité doit être entre 0 et 1.", invalidSize: 'Taille invalide : {value}', invalidPosition: 'Position invalide : {value}',
+          unknownMedia: 'Média inconnu : {path}', importTooBig: 'Fichier trop gros (max 256 Ko).', notAnExport: "Ce n'est pas un export Theme Studio.",
+          noWorkspace: "Ouvre d'abord un espace de travail local, puis rouvre l'éditeur complet.", error: 'Erreur : {detail}'
+        }
+      }
+
+      /** The one language rule: French when Orca's locale starts with `fr`, English otherwise (or when missing). */
+      const lang = String((orca && orca.locale) || '').toLowerCase().startsWith('fr') ? 'fr' : 'en'
+      document.documentElement.lang = lang
+
+      /** Translates a key and fills its `{placeholders}` from `params`. */
+      function t(key, params) {
+        const template = (STRINGS[lang] && STRINGS[lang][key]) || STRINGS.en[key] || key
+        return params ? template.replace(/\{(\w+)\}/g, (match, name) => (name in params ? params[name] : match)) : template
+      }
+      const formatNotices = (notices) => (notices || []).map((n) => t(n.key, n.params)).join(' ')
+
+      // ---------- helpers ----------
+      const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+      const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ESCAPES[c])
+      /** #rgb / #rgba → #rrggbb / #rrggbbaa, lowercased; '' for anything that is not a hex color. */
+      const expandHex = (hex) => {
+        if (!HEX_COLOR.test(hex || '')) return ''
+        const lower = hex.toLowerCase()
+        return lower.length <= 5 ? '#' + lower.slice(1).split('').map((d) => d + d).join('') : lower
+      }
+      const rgbPart = (hex) => expandHex(hex).slice(0, 7) || '#000000'
+      const alphaPart = (hex) => expandHex(hex).slice(7)
+      const formatBytes = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB')
+      const sourceKey = (ref) => (ref ? `${ref.pluginKey}${SOURCE_KEY_SEPARATOR}${ref.themeId}` : '')
+      const parseSourceKey = (value) => {
+        if (!value) return null
+        const [pluginKey, themeId] = value.split(SOURCE_KEY_SEPARATOR)
+        return { pluginKey, themeId }
+      }
+      const errorText = (err) => (err && err.message ? err.message : String(err))
+      const isColorValid = (group, value) => value === '' || (group === 'terminal' ? OPAQUE_HEX_COLOR : HEX_COLOR).test(value)
+
+      /** RPC with `undefined` turned into `null` (Orca payloads are plain JSON). */
+      async function request(name, input = null, timeoutMs = REQUEST_TIMEOUT_MS) {
+        if (!orca || !orca.plugin) throw new Error('Orca bridge unavailable')
+        return orca.plugin.request(name, JSON.parse(JSON.stringify(input ?? null)), { timeoutMs })
+      }
+
+      // ---------- state ----------
+      let state = null
+      let busyAction = null
+      let statusText = null
+      let statusIsError = false
+      let activeTab = 'ui'
+      let pickedApp = ''
+      let pickedTerminal = ''
+      let deriveOpen = false
+      let confirmingRemove = false
+      /** Live edits not sent yet, bound to the draft they were made on. */
+      let pending = null
+      let debounceTimer = null
+
+      function setStatus(text, isError = false) { statusText = text || null; statusIsError = Boolean(isError) }
+      function applyResult(result) {
+        if (result && result.state) state = result.state
+        if (result && 'ok' in result) setStatus(formatNotices(result.notices), !result.ok)
+      }
+
+      /** Runs one button action at a time; `busyAction` survives re-renders so the spinner stays. */
+      async function act(key, fn) {
+        if (busyAction) return
+        busyAction = key
+        render()
+        try {
+          applyResult(await fn())
+        } catch (err) {
+          setStatus(errorText(err), true)
+        } finally {
+          busyAction = null
+          render()
+        }
+      }
+
+      /** Live edits: merged and sent PATCH_DEBOUNCE_MS after the last change; Orca's dev watcher reloads the pack. */
+      function queuePatch(patch) {
+        const draftId = state && state.activeDraftId
+        if (!draftId) return
+        if (pending && pending.draftId !== draftId) flushPatch()
+        if (!pending) pending = { draftId, patch: {} }
+        for (const [key, value] of Object.entries(patch)) {
+          const isGroup = value && typeof value === 'object' && !Array.isArray(value)
+          pending.patch[key] = isGroup ? { ...(pending.patch[key] || {}), ...value } : value
+        }
+        clearTimeout(debounceTimer)
+        debounceTimer = setTimeout(flushPatch, PATCH_DEBOUNCE_MS)
+      }
+
+      /** Sends the pending edits now (before any action that reads or replaces the draft). */
+      async function flushPatch() {
+        clearTimeout(debounceTimer)
+        if (!pending) return
+        const { draftId, patch } = pending
+        pending = null
+        try {
+          applyResult(await request('studio.update', { draftId, patch }))
+        } catch (err) {
+          setStatus(errorText(err), true)
+        }
+        renderUnlessEditing()
+      }
+
+      /** Rebuilding the DOM mid-drag or mid-typing would drop the gesture; the focusout handler catches up. */
+      function renderUnlessEditing() {
+        const active = document.activeElement
+        if (active && (active.type === 'text' || active.type === 'range')) {
+          const status = document.querySelector('.status')
+          if (status) { status.textContent = statusText || ''; status.classList.toggle('err', statusIsError) }
+          return
+        }
+        render()
+      }
+
+      // ---------- rendering ----------
+      function button(key, label, className = '', disabled = false) {
+        const isBusy = busyAction === key
+        const off = disabled || Boolean(busyAction)
+        return `<button class="${className}" data-act="${key}" ${off ? 'disabled' : ''}>${isBusy ? `<span class="spinner" aria-hidden="true"></span>${esc(t('working'))}` : esc(label)}</button>`
+      }
+
+      function selectBox(id, options, value, disabled = false) {
+        const items = options.map((o) => `<option value="${esc(o.value)}" ${o.value === value ? 'selected' : ''}>${esc(o.label)}</option>`).join('')
+        return `<div class="select-wrap"><select id="${id}" ${disabled ? 'disabled' : ''}>${items}</select></div>`
+      }
+
+      function labeledSelect(id, label, options, value, disabled = false) {
+        return `<div class="row spaced"><label class="label-col" for="${id}">${esc(label)}</label>${selectBox(id, options, value, disabled)}</div>`
+      }
+
+      function colorInput(group, name, value, label) {
+        const color = value || ''
+        const caption = label || name
+        return `<div class="item"><div title="${esc(name)}">${esc(caption)}</div><div class="color">
+          <span class="swatch"><span class="fill" style="background:${HEX_COLOR.test(color) ? esc(color) : 'transparent'}"></span><input type="color" aria-label="${esc(caption)}" data-group="${group}" data-name="${esc(name)}" value="${rgbPart(color)}"></span>
+          <input type="text" spellcheck="false" aria-label="${esc(caption)}" placeholder="${esc(t('clearHint'))}" data-group="${group}" data-name="${esc(name)}" value="${esc(color)}">
+        </div></div>`
+      }
+
+      const sliderValue = (id, value) => (id === 'hue' ? `${value}°` : String(value))
+
+      function slider(id, label, min, max, step, value) {
+        return `<label class="field"><span>${esc(label)}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}"><span class="val" id="${id}-val">${sliderValue(id, value)}</span></label>`
+      }
+
+      /** Whether Orca's Settings currently select this draft's app or terminal theme. */
+      function selectionState() {
+        const built = state.built
+        const a = state.appearance
+        const appActive = Boolean(built && built.appSettingId && [a.selectedAppDark, a.selectedAppLight].includes(built.appSettingId))
+        const terminalActive = Boolean(built && built.terminalSettingId && [a.selectedTerminalDark, a.selectedTerminalLight].includes(built.terminalSettingId))
+        const missing = Boolean(built && ((built.appSettingId && !appActive) || (built.terminalSettingId && !terminalActive)))
+        return { anyActive: appActive || terminalActive, missing }
+      }
+
+      function noticesHtml() {
+        const pack = state.pack
+        const out = []
+        if (state.drafts.length && pack.registered === false) {
+          out.push(`<div class="notice warn">${esc(t('packMissing'))}<div class="row wrap">${button('register', t('register'), 'primary', !pack.cliAvailable)}<button class="small" data-copy="${esc(pack.registerCommand)}">${esc(t('copy'))}</button></div><code class="mono muted">${esc(pack.registerCommand)}</code></div>`)
+        }
+        if (pack.error) out.push(`<div class="notice err">${esc(t('packErr'))} <span class="mono">${esc(pack.error)}</span></div>`)
+        if (state.appearance.wallpaperHidden) out.push(`<div class="notice warn">${esc(t('wallpaperHidden'))}</div>`)
+        if (state.draft && pack.registered && selectionState().missing) {
+          out.push(`<div class="notice">${esc(t('selectHint'))} <b>Studio · ${esc(state.draft.title)}</b></div>`)
+        }
+        return out.join('')
+      }
+
+      function headerHtml() {
+        return `<div class="row wrap" style="margin-bottom:10px"><h1>${esc(t('title'))}</h1><span class="spacer"></span>
+          ${button('refresh', t('refresh'), 'small')}
+          ${isEditor ? '' : button('openEditor', t('fullEditor'), 'small')}
+        </div>`
+      }
+
+      function pickerHtml() {
+        const option = (ref) => ({ value: sourceKey(ref), label: `${ref.title}${ref.hasMedia ? ' ▶' : ''} — ${ref.pluginName}` })
+        const noneOption = { value: '', label: t('none') }
+        const apps = state.sources.filter((ref) => ref.kind === 'app').map(option)
+        const terminals = state.sources.filter((ref) => ref.kind === 'terminal').map(option)
+        const draftOptions = state.drafts.map((d) => ({ value: d.id, label: `${d.title}${d.dirty ? ' •' : ''}` }))
+        const draftPicker = state.drafts.length
+          ? labeledSelect('draftSel', t('derived'), draftOptions, state.activeDraftId || '')
+          : `<div class="row spaced"><span class="label-col">${esc(t('derived'))}</span><span class="muted">${esc(t('none'))}</span></div>`
+        return `<div class="card">
+          ${draftPicker}
+          <details id="deriveBox" ${deriveOpen || !state.drafts.length ? 'open' : ''}><summary class="muted">${esc(t('newFrom'))}</summary>
+            ${labeledSelect('pickApp', t('appSource'), [noneOption, ...apps], pickedApp)}
+            ${labeledSelect('pickTerm', t('termSource'), [noneOption, ...terminals], pickedTerminal)}
+            <div class="row">${button('derive', t('derive'), 'primary', !pickedApp && !pickedTerminal)}</div>
+          </details>
+        </div>`
+      }
+
+      function quickHtml() {
+        const draft = state.draft
+        const tokens = draft.tokens || {}
+        const keyColors = []
+        if (draft.tokens) {
+          keyColors.push(
+            colorInput('tokens', '--background', tokens['--background'], t('background')),
+            colorInput('tokens', '--sidebar', tokens['--sidebar'], t('sidebar')),
+            colorInput('tokens', '--primary', tokens['--primary'], t('primary'))
+          )
+        }
+        if (draft.terminal) keyColors.push(colorInput('terminal', 'background', draft.terminal.background, t('termBg')))
+        return `<h2>${esc(t('quick'))}</h2>
+          ${draft.background && draft.background.media ? slider('opacity', t('opacity'), 0, 1, 0.01, draft.background.opacity) : ''}
+          ${slider('hue', t('hue'), -180, 180, 1, draft.adjust.hue)}
+          ${slider('saturation', t('saturation'), -100, 100, 1, draft.adjust.saturation)}
+          ${slider('lightness', t('lightness'), -100, 100, 1, draft.adjust.lightness)}
+          <h2>${esc(t('keyColors'))}</h2><div class="colors">${keyColors.join('')}</div>`
+      }
+
+      function ansiPreviewHtml() {
+        const palette = (state.built && state.built.terminal) || {}
+        const span = (name, text) => `<span style="color:${esc(palette[name] || 'inherit')}">${esc(text)}</span>`
+        const lines = [
+          `${span('green', 'user@host')}:${span('blue', '~/project')}$ ls -la`,
+          `${span('blue', 'src/')}  ${span('green', 'build.sh')}  ${span('yellow', 'notes.md')}  ${span('red', 'error.log')}`,
+          `${span('magenta', 'const')} answer = ${span('cyan', '42')} ${span('brightBlack', '// comment')}`,
+          `${span('brightRed', 'FAIL')} ${span('brightGreen', 'PASS')} ${span('brightYellow', 'WARN')} ${span('brightBlue', 'INFO')} ${span('brightMagenta', 'NOTE')} ${span('brightCyan', 'HINT')}`,
+          `$ <span style="background:${esc(palette.cursor || 'currentColor')}">&nbsp;</span>`
+        ]
+        const chips = [...ANSI_NAMES, ...ANSI_BRIGHT_NAMES].map((name) => `<span title="${name}" style="background:${esc(palette[name] || 'transparent')}"></span>`).join('')
+        return `<div class="term" aria-label="${esc(t('preview'))}" style="background:${esc(palette.background || '#000')};color:${esc(palette.foreground || '#fff')}">${lines.join('\n')}</div>
+          <div class="chips">${chips}</div>`
+      }
+
+      const emptyNote = (key) => `<p class="muted">${esc(t(key))}</p>`
+
+      function tokensTabHtml(draft) {
+        if (!draft.tokens) return emptyNote('noApp')
+        return `<div class="colors">${state.tokenNames.map((name) => colorInput('tokens', name, draft.tokens[name], name.replace(/^--/, ''))).join('')}</div>`
+      }
+
+      function terminalTabHtml(draft) {
+        if (!draft.terminal) return emptyNote('noTerm')
+        return `<div class="grid2"><div class="colors">${state.terminalNames.map((name) => colorInput('terminal', name, draft.terminal[name], name)).join('')}</div><div><h2 class="flush">${esc(t('preview'))}</h2>${ansiPreviewHtml()}</div></div>`
+      }
+
+      function mediaTabHtml(draft) {
+        if (!draft.tokens) return emptyNote('noApp')
+        const background = draft.background || DEFAULT_BACKGROUND
+        const noMedia = !background.media
+        const mediaOptions = [
+          { value: '', label: t('mediaNone') },
+          ...state.mediaChoices.map((m) => ({ value: m.path, label: `${m.path} (${m.videoPath ? t('videoNote') : t('imageNote')}, ${formatBytes(m.bytes)})` }))
+        ]
+        return `<div class="narrow">
+          ${labeledSelect('mediaSel', t('file'), mediaOptions, background.media ? background.media.path : '')}
+          ${noMedia ? '' : slider('opacity', t('opacity'), 0, 1, 0.01, background.opacity)}
+          ${labeledSelect('sizeSel', t('size'), BACKGROUND_SIZES.map((v) => ({ value: v, label: t(`size_${v}`) })), background.size, noMedia)}
+          ${labeledSelect('posSel', t('position'), BACKGROUND_POSITIONS.map((v) => ({ value: v, label: t(`position_${v}`) })), background.position, noMedia)}
+        </div>`
+      }
+
+      function presetsTabHtml() {
+        return `<div class="row wrap">
+          ${button('resetSource', t('resetSource'))}
+          ${button('duplicate', t('duplicate'))}
+          ${button('export', t('exportJson'))}
+          ${button('import', t('importJson'))}
+          <input type="file" id="importFile" accept=".json,application/json" class="hidden" aria-label="${esc(t('importJson'))}">
+          ${button('remove', confirmingRemove ? t('confirmRemove') : t('remove'), 'danger')}
+        </div>`
+      }
+
+      const TABS = { ui: tokensTabHtml, terminal: terminalTabHtml, media: mediaTabHtml, presets: presetsTabHtml }
+
+      function fullEditorHtml() {
+        const draft = state.draft
+        const tabButtons = Object.keys(TABS)
+          .map((key) => `<button role="tab" aria-selected="${activeTab === key}" data-tab="${key}" class="${activeTab === key ? 'on' : ''}">${esc(t(key))}</button>`)
+          .join('')
+        return `<div class="grid2"><div>${quickHtml()}</div><div><h2>${esc(t('preview'))}</h2>${draft.terminal ? ansiPreviewHtml() : emptyNote('noTerm')}</div></div>
+          <div class="tabs" role="tablist">${tabButtons}</div><div role="tabpanel">${TABS[activeTab](draft)}</div>`
+      }
+
+      function draftHtml() {
+        const draft = state.draft
+        if (!draft) return emptyNote('empty')
+        const summary = state.drafts.find((d) => d.id === draft.id)
+        const dirty = Boolean(summary && summary.dirty)
+        return `<div class="row wrap spaced">
+            <label class="muted" for="titleInput">${esc(t('titleLabel'))}</label><input type="text" id="titleInput" class="title" value="${esc(draft.title)}">
+          </div>
+          <div class="row wrap" style="margin-bottom:6px">
+            ${button('save', t('save'), 'primary')} ${button('revert', t('revert'), '', !dirty)}
+            <span class="badge ${dirty ? '' : 'on'}">${esc(dirty ? t('unsaved') : t('saved'))}</span>
+            ${selectionState().anyActive ? `<span class="badge on">${esc(t('isActive'))}</span>` : ''}
+            <span class="spacer"></span>
+            ${state.pack.lastWriteMs !== null ? `<span class="muted small-text">${esc(t('lastWrite'))}: ${state.pack.lastWriteMs} ms</span>` : ''}
+          </div>
+          ${isEditor ? fullEditorHtml() : quickHtml()}`
+      }
+
+      /** Full re-render that restores focus (and the caret) on the control the person was using. */
+      function render() {
+        const root = document.getElementById('app')
+        if (!state) { root.innerHTML = `<div class="muted">${statusText ? esc(statusText) : '…'}</div>`; return }
+        const controlId = (el) => el.id || (el.dataset && el.dataset.name ? `${el.dataset.group}:${el.dataset.name}:${el.type}` : null)
+        const focused = document.activeElement
+        const focusId = focused && focused !== document.body ? controlId(focused) : null
+        const caret = focused && focused.type === 'text' ? focused.selectionStart : null
+        root.innerHTML = headerHtml() + noticesHtml() + pickerHtml() + `<div class="status ${statusIsError ? 'err' : ''}" role="status">${esc(statusText || '')}</div>` + draftHtml()
+        if (!focusId) return
+        const target = document.getElementById(focusId) || [...root.querySelectorAll('[data-name]')].find((el) => controlId(el) === focusId)
+        if (!target) return
+        target.focus()
+        if (caret !== null && target.setSelectionRange) try { target.setSelectionRange(caret, caret) } catch {}
+      }
+
+      // ---------- events ----------
+      const app = document.getElementById('app')
+
+      async function exportDraft(draftId) {
+        const result = await request('studio.exportDraft', { draftId })
+        if (orca.files && orca.files.saveAs) {
+          await orca.files.saveAs({ suggestedName: result.fileName, mimeType: 'application/json', data: result.json })
+        } else {
+          await navigator.clipboard.writeText(result.json)
+          setStatus(t('copied'))
+        }
+      }
+
+      /** Button actions on the active draft; pending edits are flushed first so nothing is lost. */
+      const DRAFT_ACTIONS = {
+        save: (draftId) => request('studio.save', { draftId }),
+        revert: (draftId) => request('studio.revert', { draftId }),
+        resetSource: (draftId) => request('studio.resetFromSource', { draftId }),
+        duplicate: (draftId) => request('studio.duplicate', { draftId }),
+        remove: (draftId) => request('studio.remove', { draftId }),
+        export: exportDraft
+      }
+
+      app.addEventListener('click', async (e) => {
+        const tabButton = e.target.closest('[data-tab]')
+        if (tabButton) { activeTab = tabButton.dataset.tab; confirmingRemove = false; render(); return }
+        const copyButton = e.target.closest('[data-copy]')
+        if (copyButton) {
+          try { await navigator.clipboard.writeText(copyButton.dataset.copy); setStatus(t('copied')) } catch (err) { setStatus(errorText(err), true) }
+          render()
+          return
+        }
+        const actionButton = e.target.closest('[data-act]')
+        if (!actionButton || actionButton.disabled) return
+        const key = actionButton.dataset.act
+        if (key !== 'remove') confirmingRemove = false
+        if (key === 'refresh') return act(key, async () => { await flushPatch(); state = await request('studio.getState', { refresh: true }); setStatus(null) })
+        if (key === 'openEditor') return act(key, async () => { const r = await request('studio.openEditor'); setStatus(r.notice ? formatNotices([r.notice]) : null, !r.opened) })
+        if (key === 'register') return act(key, async () => { await flushPatch(); return request('studio.registerPack', null, REGISTER_TIMEOUT_MS) })
+        if (key === 'derive') {
+          return act(key, async () => {
+            await flushPatch()
+            const result = await request('studio.derive', { appSource: parseSourceKey(pickedApp), terminalSource: parseSourceKey(pickedTerminal) })
+            if (result.ok) { pickedApp = ''; pickedTerminal = ''; deriveOpen = false }
+            return result
+          })
+        }
+        if (key === 'import') { document.getElementById('importFile').click(); return }
+        const draftId = state && state.activeDraftId
+        if (!draftId || !DRAFT_ACTIONS[key]) return
+        if (key === 'remove' && !confirmingRemove) { confirmingRemove = true; render(); return }
+        confirmingRemove = false
+        return act(key, async () => { await flushPatch(); return DRAFT_ACTIONS[key](draftId) })
+      })
+
+      app.addEventListener('change', async (e) => {
+        const el = e.target
+        if (el.id === 'pickApp' || el.id === 'pickTerm') {
+          if (el.id === 'pickApp') pickedApp = el.value
+          else pickedTerminal = el.value
+          render()
+          return
+        }
+        if (el.id === 'draftSel') return act('select', async () => { await flushPatch(); return request('studio.select', { draftId: el.value }) })
+        if (el.id === 'mediaSel') { queuePatch({ background: { mediaPath: el.value || null } }); return }
+        if (el.id === 'sizeSel') { queuePatch({ background: { size: el.value } }); return }
+        if (el.id === 'posSel') { queuePatch({ background: { position: el.value } }); return }
+        if (el.id === 'importFile' && el.files && el.files[0]) {
+          const file = el.files[0]
+          el.value = ''
+          if (file.size > MAX_IMPORT_BYTES) { setStatus(t('importTooBig'), true); render(); return }
+          const json = await file.text()
+          return act('import', async () => { await flushPatch(); return request('studio.importDraft', { json }) })
+        }
+      })
+
+      app.addEventListener('input', (e) => {
+        const el = e.target
+        if (el.type === 'range') {
+          const value = Number(el.value)
+          const output = document.getElementById(`${el.id}-val`)
+          if (output) output.textContent = sliderValue(el.id, value)
+          if (el.id === 'opacity') queuePatch({ background: { opacity: value } })
+          else queuePatch({ adjust: { [el.id]: value } })
+          return
+        }
+        if (el.id === 'titleInput') {
+          // An empty name would make the worker refuse the whole merged patch: wait for a real one.
+          const title = el.value.trim()
+          el.classList.toggle('invalid', !title)
+          if (title) queuePatch({ title })
+          return
+        }
+        const group = el.dataset && el.dataset.group
+        if (!group) return
+        const name = el.dataset.name
+        let value = el.value.trim()
+        if (el.type === 'color') {
+          // The native picker has no alpha: keep the token's alpha suffix.
+          const text = el.closest('.color').querySelector('input[type="text"]')
+          value = group === 'terminal' ? el.value : el.value + alphaPart(text.value)
+          text.value = value
+          text.classList.remove('invalid')
+        } else {
+          const valid = isColorValid(group, value)
+          el.classList.toggle('invalid', !valid)
+          if (!valid) return
+        }
+        const fill = el.closest('.color').querySelector('.fill')
+        if (fill) fill.style.background = HEX_COLOR.test(value) ? value : 'transparent'
+        queuePatch({ [group]: { [name]: value } })
+      })
+
+      // `toggle` does not bubble: listen in the capture phase to remember the derive box state.
+      app.addEventListener('toggle', (e) => { if (e.target.id === 'deriveBox') deriveOpen = e.target.open }, true)
+
+      // Re-render only once a text field is left, so typing is never interrupted.
+      app.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) render() }, 0))
+
+      // Send the last edits when the panel or editor goes away.
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushPatch() })
+
+      if (orca && orca.plugin && orca.plugin.on) {
+        orca.plugin.on('studio.updated', (next) => {
+          state = next
+          renderUnlessEditing()
+        })
+      }
+      if (orca && orca.on) orca.on('theme', () => render())
+
+      ;(async () => {
+        try {
+          state = await request('studio.getState', { refresh: false })
+        } catch (err) {
+          setStatus(errorText(err), true)
+        }
+        render()
+      })()
+    })()
+    </script>
+  </body>
+</html>

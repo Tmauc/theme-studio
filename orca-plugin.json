@@ -1,0 +1,67 @@
+{
+  "manifestVersion": 2,
+  "id": "theme-studio",
+  "name": "Theme Studio",
+  "version": "0.1.0",
+  "description": "Customize installed Orca themes (UI tokens, terminal palette, wallpaper opacity/size/position) without losing animated wallpapers: edits go to a generated data pack that previews live.",
+  "author": {
+    "name": "Tmauc",
+    "url": "https://github.com/Tmauc"
+  },
+  "repository": "https://github.com/Tmauc/theme-studio",
+  "license": "MIT",
+  "engines": {
+    "orca": ">=1.4.291"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "theme-studio",
+        "title": "Theme Studio",
+        "icon": {
+          "path": "M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.8-1.9 0-.5-.2-.9-.5-1.3-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-7.8-9-7.8z M7.5 11.5h.01 M10 7.5h.01 M14.5 7.5h.01 M17 11h.01",
+          "viewBox": "0 0 24 24",
+          "mode": "stroke"
+        },
+        "entry": "src/ui/index.html",
+        "ui": "html",
+        "whenHidden": "keep"
+      }
+    ],
+    "customEditors": [
+      {
+        "id": "theme-studio-editor",
+        "title": "Theme Studio",
+        "extensions": [
+          ".themestudio.json"
+        ],
+        "entry": "src/ui/index.html",
+        "priority": "default",
+        "frame": "isolated"
+      }
+    ],
+    "commands": [
+      {
+        "id": "customize",
+        "title": "Theme Studio: Customize theme"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "notifications:show"
+    },
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "workspace:write"
+    }
+  ]
+}
