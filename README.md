@@ -50,7 +50,7 @@ orca plugin test <this-folder>
 orca plugin dev load --dir <this-folder> --json   # prints the approval request; review it, then approve it in Orca
 ```
 
-`npm install` is only needed for editor type-checking (it installs `@types/node`); Orca runs the plugin
+`pnpm install` is only needed for editor type-checking (it installs `@types/node`); Orca runs the plugin
 without it.
 
 Then open the **Theme Studio** panel, derive a theme and click **Load pack in Orca** (or run the
