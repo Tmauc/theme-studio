@@ -1,1 +1,11 @@
 nodeLinker: hoisted # no symlinks: Orca refuses them in a plugin folder, and type-checking breaks
+
+minimumReleaseAge: 10080 # 7 days, in minutes
+minimumReleaseAgeStrict: true
+minimumReleaseAgeIgnoreMissingTime: false
+trustPolicy: no-downgrade
+trustPolicyIgnoreAfter: 43200 # 30 days: only recent versions are checked
+blockExoticSubdeps: true
+strictDepBuilds: true
+dangerouslyAllowAllBuilds: false
+allowBuilds: {} # no dependency has an install script
