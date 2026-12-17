@@ -50,8 +50,13 @@ orca plugin test <this-folder>
 orca plugin dev load --dir <this-folder> --json   # prints the approval request; review it, then approve it in Orca
 ```
 
-`npm install` is only needed for editor type-checking (it installs `@types/node`); Orca runs the plugin
+`pnpm install` is only needed for editor type-checking (it installs `@types/node`); Orca runs the plugin
 without it.
+
+Development uses Node 26 (`.nvmrc`) and pnpm 12.22.0 (`npm install -g pnpm@12.22.0`; Node 26 has no
+corepack); npm is refused. `pnpm-workspace.yaml` only accepts versions published at least 7 days ago and
+blocks dependency install scripts unless listed in `allowBuilds`. For an urgent security fix, add
+`package@version` under `minimumReleaseAgeExclude` in the PR that bumps it, with a removal date.
 
 Then open the **Theme Studio** panel, derive a theme and click **Load pack in Orca** (or run the
 `orca plugin dev load --dir <pack> --json` command the panel shows). Finally select the
